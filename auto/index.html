@@ -143,6 +143,17 @@ body{margin:0;background:linear-gradient(180deg,#f4efe6 0%,var(--mist) 55%,var(-
 @media (orientation:portrait) and (max-width:620px){#turn{display:flex}}
 #turn.gone{display:none!important}
 .auto .bar,.auto #hint,.auto .hint{visibility:hidden}
+
+/* Exhibition: use the full landscape viewport, including the hidden toolbar area. */
+@media (orientation:landscape){
+  html.auto.exhibition-fill body{padding:0}
+  html.auto.exhibition-fill .app{padding:0;gap:0}
+  html.auto.exhibition-fill .bar{display:none}
+  html.auto.exhibition-fill .prose .inner{padding-block:9%;gap:4cqw}
+  html.auto.exhibition-fill .notep .inner{padding-block:8%}
+  html.auto.exhibition-fill .back.qrp .inner{padding-block:6%;gap:2cqw}
+}
+
 #turn .ph{width:54px;height:90px;border:3px solid var(--gold);border-radius:10px;animation:tilt 2.4s ease-in-out infinite}
 @keyframes tilt{0%,30%{transform:rotate(0)}55%,85%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
 #turn p{margin:0;font-family:var(--title);font-size:17px;line-height:1.7;color:var(--ink)}
@@ -519,6 +530,12 @@ function sizeBook(){
   const stage = document.getElementById('stage');
   const sw = stage.clientWidth, sh = stage.clientHeight, ratio = 7 / 10;
   const twoUp = true;
+  if (document.documentElement.classList.contains('exhibition-fill') && window.matchMedia('(orientation: landscape)').matches) {
+    // Reflow the actual pages to the screen rather than stretching or cropping the artwork.
+    const h = Math.min(sh, sw / (2 * ratio));
+    const w = Math.min(sw / 2, h * 0.90);
+    return { w: Math.max(1, Math.floor(w)), h: Math.max(1, Math.floor(h)), twoUp };
+  }
   let ph = Math.min(sh, 860), pw = ph * ratio;
   const maxW = twoUp ? sw / 2 : sw;
   if (pw > maxW) { pw = maxW; ph = pw / ratio; }
@@ -672,6 +689,7 @@ if (AUTO) {
   const active = () => Boolean(document.fullscreenElement || document.webkitFullscreenElement);
   const sync = () => {
     const on = active();
+    root.classList.toggle('exhibition-fill', on && root.classList.contains('auto'));
     btn.setAttribute('aria-pressed', String(on));
     btn.setAttribute('aria-label', on ? '전체화면 해제' : '전체화면');
     btn.title = on ? '전체화면 해제' : '전체화면';
