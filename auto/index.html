@@ -86,9 +86,17 @@ body{margin:0;background:linear-gradient(180deg,#f4efe6 0%,var(--mist) 55%,var(-
 .hint.off{opacity:0}
 @media (min-width:761px){.hint{left:25%;top:45%}}
 /* 휴대폰 세로: 가로로 돌리기 안내 */
-#bgm{position:fixed;top:max(12px,env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));z-index:60;width:44px;height:44px;border-radius:50%;border:1px solid rgba(120,105,85,.35);background:rgba(251,246,236,.92);color:#6b5d52;display:grid;place-items:center;cursor:pointer;box-shadow:0 2px 8px rgba(80,60,40,.15);padding:0}
-#bgm svg,#tomenu svg{width:22px;height:22px}
+#bgm,#bookFullscreen{position:fixed;top:max(12px,env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));z-index:60;width:44px;height:44px;border-radius:50%;border:1px solid rgba(120,105,85,.35);background:rgba(251,246,236,.92);color:#6b5d52;display:grid;place-items:center;cursor:pointer;box-shadow:0 2px 8px rgba(80,60,40,.15);padding:0}
+#bgm svg,#tomenu svg,#bookFullscreen svg{width:22px;height:22px}
 #tomenu{position:fixed;top:max(12px,env(safe-area-inset-top,0px));left:max(12px,env(safe-area-inset-left,0px));z-index:60;width:44px;height:44px;border-radius:50%;border:1px solid rgba(120,105,85,.35);background:rgba(251,246,236,.92);color:#6b5d52;display:grid;place-items:center;cursor:pointer;box-shadow:0 2px 8px rgba(80,60,40,.15);padding:0}
+
+/* Fullscreen toggle: same visual style as the music control */
+#bookFullscreen{top:calc(max(12px,env(safe-area-inset-top,0px)) + 54px);right:max(12px,env(safe-area-inset-right,0px));zoom:var(--ui)}
+#bookFullscreen .exit-icon{display:none}
+#bookFullscreen[aria-pressed="true"] .enter-icon{display:none}
+#bookFullscreen[aria-pressed="true"] .exit-icon{display:inline}
+#bookFullscreen:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+
 #bgm .x{display:none}#bgm[aria-pressed="false"] .x{display:inline}#bgm[aria-pressed="false"] .w{display:none}
 
 .notep .wallbtn{display:block;margin:3cqw auto 0;background:none;border:0;border-bottom:1px solid #b9a789;font-family:var(--title);font-size:3.8cqw;color:#7b6a52;padding:.6cqw 1cqw;cursor:pointer}
@@ -239,6 +247,7 @@ body{margin:0;background:linear-gradient(180deg,#f4efe6 0%,var(--mist) 55%,var(-
 
 <button id="tomenu" aria-label="첫 화면으로" hidden style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
 <button id="bgm" aria-pressed="true" aria-label="배경음악 끄기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor" fill-opacity=".15"/><g class="w"><path d="M15.5 9.2a4 4 0 0 1 0 5.6"/><path d="M18 6.8a7.5 7.5 0 0 1 0 10.4"/></g><g class="x"><path d="M16 9.5l5 5M21 9.5l-5 5"/></g></svg></button>
+<button id="bookFullscreen" type="button" aria-pressed="false" aria-label="전체화면" title="전체화면"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="enter-icon" d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4"/><path class="exit-icon" d="M4 8h4V4m12 4h-4V4M8 20v-4H4m12 4v-4h4"/></svg></button>
 <audio id="music" src="bgm.mp3" loop preload="auto"></audio>
 <script src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.js"></script>
 <script>
@@ -640,7 +649,7 @@ if (AUTO) {
   document.getElementById('turn').classList.add('gone');
   const STAY = 7000, STAY_END = 9000, IDLE = 20000;   // 한 쪽에 머무는 시간, 뒤표지에서 머무는 시간, 손댄 뒤 다시 시작까지
   let idleUntil = 0;
-  ['pointerdown','keydown','touchstart','wheel'].forEach(t => document.addEventListener(t, () => { idleUntil = Date.now() + IDLE; }, true));
+  ['pointerdown','keydown','touchstart','wheel'].forEach(t => document.addEventListener(t, (e) => { if (!e.target.closest?.('#bookFullscreen')) idleUntil = Date.now() + IDLE; }, true));
   const tick = () => {
     let wait = STAY;
     if (flip && Date.now() >= idleUntil) {
@@ -654,6 +663,41 @@ if (AUTO) {
 }
 </script>
 
+
+
+<script>
+(function(){
+  const btn = document.getElementById('bookFullscreen');
+  const root = document.documentElement;
+  const active = () => Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+  const sync = () => {
+    const on = active();
+    btn.setAttribute('aria-pressed', String(on));
+    btn.setAttribute('aria-label', on ? '전체화면 해제' : '전체화면');
+    btn.title = on ? '전체화면 해제' : '전체화면';
+    window.dispatchEvent(new Event('resize'));
+  };
+  btn.addEventListener('click', async (event) => {
+    event.stopPropagation();
+    try {
+      if (active()) {
+        const exit = document.exitFullscreen || document.webkitExitFullscreen;
+        if (!exit) throw new Error('Fullscreen exit unavailable');
+        await exit.call(document);
+      } else {
+        const enter = root.requestFullscreen || root.webkitRequestFullscreen;
+        if (!enter) throw new Error('Fullscreen unavailable');
+        await enter.call(root);
+      }
+      sync();
+    } catch (error) {
+      alert('현재 브라우저에서 전체화면을 실행할 수 없습니다. 최신 삼성 인터넷 또는 Chrome에서 열어 주세요.');
+    }
+  });
+  document.addEventListener('fullscreenchange', sync);
+  document.addEventListener('webkitfullscreenchange', sync);
+})();
+</script>
 
 </body>
 </html>
